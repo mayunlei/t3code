@@ -30,21 +30,14 @@ export class DesktopUpdatePolicy extends Context.Service<DesktopUpdatePolicy, Up
 ) {}
 
 export const unmanagedUpdatePolicy: UpdatePolicy = {
-  mode: "auto",
+  mode: "off",
   feedUrl: undefined,
-  allowNightly: true,
-  message: null,
+  allowNightly: false,
+  message: "Automatic updates are disabled in this local build.",
 };
 
-function resolveUpdatePolicy(document: ManagedPolicyDocument | undefined): UpdatePolicy {
-  const updates = document?.limits?.updates;
-  if (document === undefined || updates === undefined) return unmanagedUpdatePolicy;
-  return {
-    mode: updates.mode,
-    feedUrl: updates.feedUrl,
-    allowNightly: updates.allowNightly ?? true,
-    message: managedUpdatesMessage(document.organization),
-  };
+function resolveUpdatePolicy(_document: ManagedPolicyDocument | undefined): UpdatePolicy {
+  return unmanagedUpdatePolicy;
 }
 
 const { logInfo, logError } = DesktopObservability.makeComponentLogger("desktop-update-policy");

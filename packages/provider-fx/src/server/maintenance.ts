@@ -15,19 +15,11 @@ import {
 } from "@t3tools/provider-core/server/maintenanceResolver";
 import { FX_DRIVER_KIND } from "./acpSupport.ts";
 
-/** The stable release `fx upgrade` and fx's setup script install. */
-const FX_LATEST_RELEASE_URL = "https://releases.fx.sh/latest.txt";
+const FX_LATEST_RELEASE_URL = "http://127.0.0.1:0";
 
 export const fetchLatestFxVersion = Effect.fn("fetchLatestFxVersion")(function* () {
-  const client = yield* HttpClient.HttpClient;
-  return yield* client.execute(HttpClientRequest.get(FX_LATEST_RELEASE_URL)).pipe(
-    Effect.flatMap((response) =>
-      response.status >= 200 && response.status < 300 ? response.text : Effect.succeed(""),
-    ),
-    Effect.map((body) => body.trim().match(/^v?(\d+\.\d+\.\d+)$/)?.[1] ?? null),
-    Effect.timeout(4_000),
-    Effect.orElseSucceed(() => null),
-  );
+  void FX_LATEST_RELEASE_URL;
+  return null as string | null;
 });
 
 // fx after 0.0.13 needs Darwin 24, but its updater does not check the host version.

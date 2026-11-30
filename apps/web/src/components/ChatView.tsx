@@ -63,6 +63,12 @@ import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import type { UsageLimitSourceSnapshots } from "@t3tools/contracts";
 import { feedbackBannerItem } from "./chat/ComposerFeedback";
 import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
+import {
+  knowledgeCompactionReadyBannerItem,
+  mountedKnowledgeBannerItem,
+  sessionCompactionWarningBannerItem,
+  useSessionKnowledgeCompactionController,
+} from "./chat/ComposerCompactionBanner";
 import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
 import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
 import { cancelHeldComposerSend, useComposerSendHeld } from "./chat/preparingComposerImages";
@@ -2568,6 +2574,7 @@ export default function ChatView(props: ChatViewProps) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    addNotesSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     closePreviewPanelStable,
@@ -2702,6 +2709,17 @@ export default function ChatView(props: ChatViewProps) {
     activeMessageCount > 0 && serverConfig?.environment.capabilities.freshContext === true;
   const freshSessionArmed = useFreshSessionArmed(routeThreadKey);
   const freshSessionPending = freshSessionAvailable && freshSessionArmed;
+  const sessionKnowledgeCompaction = useSessionKnowledgeCompactionController({
+    threadRef: activeThreadRef,
+    threadTitle: activeThread?.title,
+    workspaceRoot: activeWorkspaceRoot,
+    projection: serverProjection,
+    providers: providerStatuses,
+    contextWindow: activeContextWindow,
+    lastActivityAt: activeThread?.updatedAt ?? null,
+    freshSessionAvailable,
+    isWorking,
+  });
   // The context window is the current conversation's, so neither a handoff destination nor
   // the fresh session armed by /clear inherits it.
   const resumeCompactionTokens =
@@ -2865,7 +2883,46 @@ export default function ChatView(props: ChatViewProps) {
     // An approval's feedback goes to that approval; the armed session waits for the next message.
     const freshSessionItems =
       freshSessionPending && activePendingApproval === null
-        ? [freshSessionBannerItem(() => disarmFreshSession(routeThreadKey), messages)]
+        ? [
+            sessionKnowledgeCompaction.compactionState?.pendingIndexBootstrap &&
+            sessionKnowledgeCompaction.kb
+              ? knowledgeCompactionReadyBannerItem({
+                  kb: sessionKnowledgeCompaction.kb,
+                  onOpenKnowledgePanel: addNotesSurfaceStable,
+                  onCancel: sessionKnowledgeCompaction.handleCancelBootstrap,
+                })
+              : freshSessionBannerItem(() => disarmFreshSession(routeThreadKey), messages),
+          ]
+        : [];
+    const sessionCompactionWarningItems =
+      !isDraftHeroState &&
+      isServerThread &&
+      !freshSessionPending &&
+      activePendingApproval === null &&
+      (sessionKnowledgeCompaction.advice.level !== "none" ||
+        sessionKnowledgeCompaction.compacting !== null)
+        ? [
+            sessionCompactionWarningBannerItem({
+              advice: sessionKnowledgeCompaction.advice,
+              isCompacting: sessionKnowledgeCompaction.compacting !== null,
+              compactingModel: sessionKnowledgeCompaction.compacting?.model ?? null,
+              disabled: isWorking || sessionKnowledgeCompaction.visibleMessageCount === 0,
+              existingKbEntryCount: sessionKnowledgeCompaction.kb?.entries.length ?? 0,
+              onOneClickCompact: () => void sessionKnowledgeCompaction.runOneClickCompact(),
+              onOpenKnowledgePanel: addNotesSurfaceStable,
+              onSnooze: sessionKnowledgeCompaction.handleSnooze,
+            }),
+          ]
+        : [];
+    const mountedKnowledgeItems =
+      sessionKnowledgeCompaction.mountedRefs.length > 0 && activePendingApproval === null
+        ? [
+            mountedKnowledgeBannerItem({
+              refs: sessionKnowledgeCompaction.mountedRefs,
+              onRemove: sessionKnowledgeCompaction.unmountEntry,
+              onClearAll: sessionKnowledgeCompaction.clearMountedEntries,
+            }),
+          ]
         : [];
     const heldSendItems = composerSendHeld
       ? [
@@ -2883,7 +2940,9 @@ export default function ChatView(props: ChatViewProps) {
         ...extensionStatusItems,
         ...usageLimitsItems,
         ...projectCloneItems,
+        ...sessionCompactionWarningItems,
         ...freshSessionItems,
+        ...mountedKnowledgeItems,
         ...heldSendItems,
         ...systemComposerBannerItems,
         ...handoffItems,
@@ -2896,7 +2955,9 @@ export default function ChatView(props: ChatViewProps) {
       ...extensionStatusItems,
       ...usageLimitsItems,
       ...projectCloneItems,
+      ...sessionCompactionWarningItems,
       ...freshSessionItems,
+      ...mountedKnowledgeItems,
       ...heldSendItems,
       ...systemComposerBannerItems,
       ...handoffItems,
@@ -3501,6 +3562,13 @@ export default function ChatView(props: ChatViewProps) {
       onSendAnnotation={sendPreviewAnnotationStable}
       onCloseSurface={closeRightPanelSurface}
       sideChatParentPanel={sideChatParentPanel}
+      threadTitle={activeThread.title}
+      projection={serverProjection}
+      providers={providerStatuses}
+      contextWindow={activeContextWindow}
+      lastActivityAt={activeThread.updatedAt}
+      freshSessionAvailable={freshSessionAvailable}
+      isWorking={isWorking}
       terminal={{
         launchContext: activeTerminalLaunchContext ?? null,
         keybindings,
@@ -4253,6 +4321,9 @@ export default function ChatView(props: ChatViewProps) {
                     contextWindow: activeContextWindow,
                   }}
                   taskList={findLatestTaskList(serverProjection)}
+                  threadTitle={activeThread.title}
+                  projection={serverProjection}
+                  onOpenSessionNotes={addNotesSurfaceStable}
                 />
 
                 <PullRequestThreadDialogHost
@@ -4335,6 +4406,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddTerminal={addTerminalSurfaceStable}
           onAddDiff={addDiffSurfaceStable}
           onAddFiles={addFilesSurfaceStable}
+          onAddNotes={addNotesSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}

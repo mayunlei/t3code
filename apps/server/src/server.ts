@@ -39,6 +39,8 @@ import * as KeepAwake from "./background/KeepAwake.ts";
 import * as ServerConfig from "./config.ts";
 import { withRootRequestSpans, withUntracedRequests } from "./http.ts";
 import * as ServerHttp from "./http.ts";
+import * as LocalBriefHttp from "./localBriefHttp.ts";
+import * as SessionKnowledgeHttp from "./sessionKnowledgeHttp.ts";
 import {
   guardHttpResponseWriteErrors,
   keepIdleConnections,
@@ -926,6 +928,8 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerDesktopReadinessProofRoute,
     ServerHttp.layerAssetRoute,
     ServerHttp.layerAttachmentUploadRoute,
+    LocalBriefHttp.layerLocalBriefRoutes,
+    SessionKnowledgeHttp.layerSessionKnowledgeRoutes,
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,

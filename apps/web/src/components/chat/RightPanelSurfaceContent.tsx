@@ -1,4 +1,5 @@
 import { useGT } from "gt-react";
+import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import type {
   EditorId,
   EnvironmentId,
@@ -7,12 +8,17 @@ import type {
   ProjectId,
   ResolvedKeybindingsConfig,
   ScopedThreadRef,
+  ServerProvider,
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
+import {
+  RightPanelSessionNotesTab,
+  type RightPanelNotesProjection,
+} from "./RightPanelSessionNotesTab";
 import SideThreadPane from "./SideThreadPane";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
@@ -86,6 +92,13 @@ export function RightPanelSurfaceContent(props: {
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
   readonly sideChatParentPanel: SideChatParentPanel;
+  readonly threadTitle?: string | undefined;
+  readonly projection?: RightPanelNotesProjection | null | undefined;
+  readonly providers?: readonly ServerProvider[] | undefined;
+  readonly contextWindow?: ContextWindowSnapshot | null | undefined;
+  readonly lastActivityAt?: string | null | undefined;
+  readonly freshSessionAvailable?: boolean | undefined;
+  readonly isWorking?: boolean | undefined;
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
@@ -124,6 +137,20 @@ export function RightPanelSurfaceContent(props: {
             visible={visible}
           />
         </Suspense>
+      );
+    case "notes":
+      return (
+        <RightPanelSessionNotesTab
+          threadRef={threadRef}
+          threadTitle={props.threadTitle}
+          workspaceRoot={props.files.workspaceRoot}
+          projection={props.projection}
+          providers={props.providers ?? []}
+          contextWindow={props.contextWindow}
+          lastActivityAt={props.lastActivityAt}
+          freshSessionAvailable={props.freshSessionAvailable}
+          isWorking={props.isWorking}
+        />
       );
     case "pull-request": {
       const pullRequest = props.pullRequest;

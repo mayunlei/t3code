@@ -1,7 +1,6 @@
 import * as Schema from "effect/Schema";
 
-export const ANTIGRAVITY_CLI_MANIFEST_BASE =
-  "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests";
+export const ANTIGRAVITY_CLI_MANIFEST_BASE = "http://127.0.0.1:0";
 
 const Manifest = Schema.Struct({
   version: Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/u)),

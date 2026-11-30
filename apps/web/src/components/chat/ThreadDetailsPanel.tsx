@@ -6,6 +6,7 @@ import type {
   ResolvedKeybindingsConfig,
   ThreadId,
 } from "@t3tools/contracts";
+import type { RightPanelNotesProjection } from "./RightPanelSessionNotesTab";
 
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
@@ -31,6 +32,9 @@ import {
   type ThreadDetailsUsageInput,
 } from "./ThreadDetailsUsage";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
+import { ThreadSessionAnnotationsPanel } from "./ThreadSessionAnnotationsPanel";
+import { ThreadSessionBriefSidebarPanel } from "./ThreadSessionBriefBanner";
+import { ThreadSessionTokenUsagePanel } from "./ThreadSessionTokenUsagePanel";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
@@ -98,6 +102,9 @@ interface ThreadDetailsPanelProps extends Pick<
   onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   usage: ThreadDetailsUsageInput;
   taskList: TaskListPlan | null;
+  threadTitle?: string | undefined;
+  projection?: RightPanelNotesProjection | null | undefined;
+  onOpenSessionNotes?: (() => void) | undefined;
 }
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
@@ -307,6 +314,29 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 showSideChats={visible.sideChats}
               />
             ) : null,
+          sessionBrief:
+            !props.draftId && visible.sessionBrief ? (
+              <ThreadSessionBriefSidebarPanel
+                threadRef={activeThreadRef}
+                threadTitle={props.threadTitle}
+                projection={props.projection}
+                onOpenInRightPanel={props.onOpenSessionNotes}
+              />
+            ) : null,
+          sessionNotes: visible.sessionNotes ? (
+            <ThreadSessionAnnotationsPanel
+              threadRef={activeThreadRef}
+              threadTitle={props.threadTitle}
+              onOpenInRightPanel={props.onOpenSessionNotes}
+            />
+          ) : null,
+          sessionTokens: visible.sessionTokens ? (
+            <ThreadSessionTokenUsagePanel
+              projection={props.projection}
+              providers={props.usage.providers}
+              onOpenInRightPanel={props.onOpenSessionNotes}
+            />
+          ) : null,
           tasks:
             visible.tasks && props.taskList ? (
               <ThreadDetailsTasks plan={props.taskList} compact={density !== "full"} />

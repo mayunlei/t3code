@@ -169,9 +169,13 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
       databaseMigration: () => databaseMigrationHead(serverConfig.dbPath),
     });
 
+  const SELF_UPDATE_DISABLED_LOCAL_BUILD = true as boolean;
   const update: ServerSelfUpdate["Service"]["update"] = Effect.fn(
     "cloud.server_self_update.update",
   )(function* (input, reportProgress = () => Effect.void, onHandoffAccepted = () => Effect.void) {
+    if (SELF_UPDATE_DISABLED_LOCAL_BUILD) {
+      return yield* failWith("Automatic updates are disabled in this local build.");
+    }
     const policyRefusal = managedUpdateRefusal(
       policy.document,
       capability === "boot-service" ? cliReleaseChannelOf(input.targetVersion.trim()) : undefined,

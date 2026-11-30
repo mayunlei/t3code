@@ -71,10 +71,8 @@ import {
   type ScanCache,
 } from "./usageScanCache.ts";
 
-const LITELLM_RATES_URL =
-  "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json";
-const LITELLM_RATES_API_URL =
-  "https://api.github.com/repos/BerriAI/litellm/contents/model_prices_and_context_window.json?ref=main";
+const LITELLM_RATES_URL = "http://127.0.0.1:0";
+const LITELLM_RATES_API_URL = "http://127.0.0.1:0";
 
 const RATES_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -299,32 +297,13 @@ export const make = Effect.gen(function* () {
     ),
   );
 
-  const loadRates = Effect.fn("UsageService.loadRates")(function* (force: boolean) {
-    const now = yield* Clock.currentTimeMillis;
-    const maxAgeMs = force ? RATES_REFRESH_FLOOR_MS : RATES_TTL_MS;
+  const loadRates = Effect.fn("UsageService.loadRates")(function* (_force: boolean) {
     yield* loadSavedRates;
-    if (ratesFetchedAtMs !== null && now - ratesFetchedAtMs < maxAgeMs) return;
-    if (ratesLastFailedAtMs !== null && now - ratesLastFailedAtMs < RATES_REFRESH_FLOOR_MS) return;
-
-    let fetched = yield* fetchRates(LITELLM_RATES_URL);
-    if (fetched === null) {
-      fetched = yield* fetchRates(LITELLM_RATES_API_URL, "application/vnd.github.raw+json");
-    }
-    if (fetched === null) {
-      ratesLastFailedAtMs = yield* Clock.currentTimeMillis;
-      if (rates.size > 0) ratesStatus = "cached";
-      return;
-    }
-
-    rates = fetched.parsed;
-    ratesFetchedAtMs = now;
-    ratesLastFailedAtMs = null;
-    ratesStatus = "fresh";
-
-    yield* encodeRatesCache({ fetchedAtMs: now, document: fetched.document }).pipe(
-      Effect.flatMap((contents) => writeCacheFile(ratesCachePath, contents)),
-      Effect.ignoreCause,
-    );
+    void fetchRates;
+    void LITELLM_RATES_API_URL;
+    void RATES_TTL_MS;
+    void RATES_REFRESH_FLOOR_MS;
+    void ratesLastFailedAtMs;
   });
 
   const ensureRates = (force: boolean) => ratesLock.withPermit(loadRates(force));

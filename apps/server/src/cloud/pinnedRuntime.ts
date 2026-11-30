@@ -150,7 +150,7 @@ const concatChunks = (chunks: ReadonlyArray<Uint8Array>, length: number): Uint8A
   return bytes;
 };
 
-const GITHUB_API_ORIGIN = "https://api.github.com";
+const GITHUB_API_ORIGIN = "http://127.0.0.1:0";
 const GITHUB_RELEASE_INDEX_MAX_PAGES = 10;
 
 const GithubReleaseIndex = Schema.Array(

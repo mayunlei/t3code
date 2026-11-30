@@ -989,4 +989,24 @@ export const make = Effect.gen(function* () {
   return runtime;
 });
 
-export const layer = Layer.effect(CloudManagedEndpointRuntime, make);
+// Local privacy build: never spawn cloudflared or open remote relay tunnels.
+export const layer = Layer.effect(
+  CloudManagedEndpointRuntime,
+  Effect.gen(function* () {
+    const lock = yield* Semaphore.make(1);
+    return CloudManagedEndpointRuntime.of({
+      applyConfig: Effect.fn("CloudManagedEndpointRuntime.applyConfig")(() =>
+        Effect.succeed({ status: "disabled" as const }),
+      ),
+      inspectConnector: Effect.succeed(null),
+      readinessChanged: Stream.empty,
+      recoveryRequests: Stream.empty,
+      requestRecovery: Effect.fn("CloudManagedEndpointRuntime.requestRecovery")(() => Effect.void),
+      restartConnector: Effect.fn("CloudManagedEndpointRuntime.restartConnector")(() =>
+        Effect.succeed(false),
+      ),
+      tunnelConnected: Stream.empty,
+      withLinkStateLock: lock.withPermits(1),
+    });
+  }),
+);

@@ -10,35 +10,19 @@ const AcpRegistryAgentId = TrimmedNonEmptyString.check(
   Schema.isPattern(/^[a-z0-9][a-z0-9._-]*$/),
 );
 
-const ACP_REGISTRY_CDN_HOSTNAME = "cdn.agentclientprotocol.com";
+const ACP_REGISTRY_CDN_HOSTNAME = "127.0.0.1";
 const ACP_REGISTRY_AGENT_ID_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
 
 export function officialAcpRegistryIconUrlForAgentId(
-  agentId: string | null | undefined,
+  _agentId: string | null | undefined,
 ): string | null {
-  if (agentId === null || agentId === undefined || !ACP_REGISTRY_AGENT_ID_PATTERN.test(agentId)) {
-    return null;
-  }
-  return `https://${ACP_REGISTRY_CDN_HOSTNAME}/registry/v1/latest/${agentId}.svg`;
+  void ACP_REGISTRY_CDN_HOSTNAME;
+  void ACP_REGISTRY_AGENT_ID_PATTERN;
+  return null;
 }
 
-export function resolveOfficialAcpRegistryIconUrl(icon: string | null | undefined): string | null {
-  if (!icon) return null;
-  try {
-    const url = new URL(icon);
-    if (
-      url.protocol !== "https:" ||
-      url.hostname !== ACP_REGISTRY_CDN_HOSTNAME ||
-      url.port !== "" ||
-      url.username !== "" ||
-      url.password !== ""
-    ) {
-      return null;
-    }
-    return url.href;
-  } catch {
-    return null;
-  }
+export function resolveOfficialAcpRegistryIconUrl(_icon: string | null | undefined): string | null {
+  return null;
 }
 
 export const AcpRegistryDistribution = Schema.Literals(["binary", "npx", "uvx"]);

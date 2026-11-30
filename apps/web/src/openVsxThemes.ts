@@ -12,7 +12,7 @@ import {
   resolveThemeLabelCollisions,
 } from "./vscodeThemeImport";
 
-const OPEN_VSX_SEARCH_URL = "https://open-vsx.org/api/-/search";
+const OPEN_VSX_SEARCH_URL = "http://127.0.0.1:0";
 const MAX_VSIX_BYTES = 20 * 1024 * 1024;
 const MAX_SEARCH_BYTES = 512 * 1024;
 const MAX_DETAIL_BYTES = 256 * 1024;
@@ -134,16 +134,8 @@ function openVsxCollectionId(extensionId: string): string {
     : `open-vsx:${shortHash(extensionId)}`;
 }
 
-function trustedOpenVsxUrl(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.hostname.toLowerCase() === "open-vsx.org"
-      ? url.toString()
-      : null;
-  } catch {
-    return null;
-  }
+function trustedOpenVsxUrl(_value: unknown): string | null {
+  return null;
 }
 
 function publicSourceUrl(value: unknown): string | null {
@@ -239,10 +231,15 @@ async function withSearchTimeout<T>(
   }
 }
 
+const REMOTE_OPEN_VSX_ENABLED = false as boolean;
+
 export async function searchOpenVsxThemes(
   query: string,
   { signal, sortBy = "downloadCount" }: OpenVsxThemeSearchOptions = {},
 ): Promise<OpenVsxThemeExtension[]> {
+  if (!REMOTE_OPEN_VSX_ENABLED) {
+    return [];
+  }
   const searchText = query.trim();
   if (!searchText) return [];
   const url = new URL(OPEN_VSX_SEARCH_URL);
@@ -277,7 +274,7 @@ export async function searchOpenVsxThemes(
   const details = await Promise.allSettled(
     identities.slice(0, 16).map(([namespace, name]) =>
       withSearchTimeout(async (requestSignal) => {
-        const detailUrl = `https://open-vsx.org/api/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`;
+        const detailUrl = `http://127.0.0.1:0/api/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`;
         const detailResponse = await fetch(detailUrl, { signal: requestSignal });
         if (!detailResponse.ok) throw new Error(m(msg("Open VSX theme details are unavailable.")));
         const detailBytes = await readCappedResponse(

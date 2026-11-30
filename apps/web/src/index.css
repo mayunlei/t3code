@@ -1224,18 +1224,24 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
        states provide separation without milky gray fills. */
     --background: #000;
     --surface-raised: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --foreground: var(--color-neutral-100);
+    --foreground: #ffffff;
     --card: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --card-foreground: var(--color-neutral-100);
+    --card-foreground: #ffffff;
     --popover: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --popover-foreground: var(--color-neutral-100);
+    --popover-foreground: #ffffff;
     --primary: oklch(0.571 0.21 264);
     --secondary: --alpha(var(--color-white) / 3%);
-    --secondary-foreground: var(--color-neutral-100);
+    --secondary-foreground: #ffffff;
     --muted: --alpha(var(--color-white) / 3%);
-    --muted-foreground: var(--color-neutral-400);
+    --muted-foreground: #dde4f0;
+    --placeholder: #c6cfde;
+    --secondary-label: #dde4f0;
+    --icon-muted: #d4dce8;
+    --message-foreground: #ffffff;
+    --code-foreground: #ffffff;
+    --terminal-foreground: #ffffff;
     --accent: --alpha(var(--color-white) / 4%);
-    --accent-foreground: var(--color-neutral-100);
+    --accent-foreground: #ffffff;
     /* A user turn sits above the composer tone, level with the selected sidebar row. */
     --message-surface: color-mix(in srgb, var(--color-neutral-950) 92%, var(--color-white));
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
@@ -1287,13 +1293,13 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
   @variant dark {
     --background: #000;
-    --foreground: #f1f3f7;
+    --foreground: #ffffff;
     --card: #000;
     --card-foreground: var(--foreground);
     --accent: #191a1d;
-    --accent-foreground: #f7f9ff;
+    --accent-foreground: #ffffff;
     --muted: #0a0a0a;
-    --muted-foreground: #a3a3a3;
+    --muted-foreground: #e2e8f2;
     --border: rgb(255 255 255 / 8%);
     --input: rgb(255 255 255 / 18%);
     --sidebar: var(--card);
@@ -1305,8 +1311,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --sidebar-row-selected: color-mix(in srgb, var(--contrast-foreground) 7%, transparent);
     --sidebar-border: var(--border);
     --sidebar-stage-fade: var(--card);
-    /* Row metadata sits a step below read titles (75% white). */
-    --secondary-label: #8f8f8f;
+    /* Row metadata sits a step below read titles while staying crisp on dark surfaces. */
+    --secondary-label: #d4dce8;
   }
 }
 
@@ -1746,6 +1752,47 @@ body {
   font-family: var(--font-sans);
   margin: 0;
   padding: 0;
+}
+
+/* Dark-mode legibility boost:
+   1. On macOS, `-webkit-font-smoothing: antialiased` thins white glyphs on dark
+      backgrounds and makes text look perceptually dim gray. Resetting to `auto`
+      on `body` restores crisp, full-brightness strokes in dark mode.
+   2. Slightly elevate base reading weight and prevent low-opacity utility
+      classes from washing out primary/secondary text on pure black surfaces. */
+html.dark body {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  color: #ffffff;
+}
+
+html.dark :is(.chat-markdown, .composer-tiptap, [data-app-sidebar]) {
+  font-weight: 430;
+}
+
+html.dark .chat-markdown {
+  color: #ffffff;
+}
+
+html.dark :is(.text-foreground\/70, .text-foreground\/75, .text-foreground\/80, .text-foreground\/85) {
+  color: color-mix(in srgb, var(--contrast-foreground) 94%, transparent);
+}
+
+html.dark .text-foreground\/90 {
+  color: var(--contrast-foreground);
+}
+
+html.dark :is(
+  .text-muted-foreground\/50,
+  .text-muted-foreground\/55,
+  .text-muted-foreground\/60,
+  .text-muted-foreground\/65,
+  .text-muted-foreground\/70,
+  .text-muted-foreground\/75,
+  .text-muted-foreground\/80,
+  .text-secondary-label\/70
+) {
+  color: color-mix(in srgb, var(--contrast-muted-foreground) 90%, transparent);
 }
 
 [data-preview-url-input],

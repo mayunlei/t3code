@@ -1687,6 +1687,35 @@ const make = Effect.gen(function* () {
     Effect.catchIf(ServerSecretStore.isSecretStoreError, internalError("issue-credential")),
   );
 
+  const CLOUD_LINK_DISABLED_LOCAL_BUILD = true as boolean;
+  if (CLOUD_LINK_DISABLED_LOCAL_BUILD) {
+    const refused = Effect.fn("CloudLink.disabledInLocalBuild")(function* () {
+      return yield* ManagedLimits.refuseConnect(managedPolicy);
+    });
+    const notLinked = Effect.fn("CloudLink.notLinkedInLocalBuild")(() =>
+      Effect.succeed({ status: "not_linked" as const }),
+    );
+    const notDesired = Effect.fn("CloudLink.notDesiredInLocalBuild")(() => Effect.succeed(null));
+    const notStarted = Effect.fn("CloudLink.notStartedInLocalBuild")(() => Effect.succeed(false));
+    return CloudLink.of({
+      linkProof: refused,
+      applyRelayConfig: refused,
+      linkState,
+      unlink: Effect.fn("CloudLink.unlinkInLocalBuild")(() =>
+        Effect.succeed({ ok: true, endpointRuntimeStatus: { status: "disabled" as const } }),
+      ),
+      updatePreferences: refused,
+      updateLiveActivityPreference: refused,
+      answerHealthRequest: refused,
+      mintCredential: refused,
+      reconcileDesiredLinkIfStillDesired: notDesired,
+      registerManagedTunnelRecovery: notLinked,
+      recoverManagedTunnel: notStarted,
+      startManagedTunnelIfOriginConfirmed: notStarted,
+      releaseManagedTunnelOnShutdown: notStarted,
+    });
+  }
+
   if (!ManagedLimits.allowsConnect(managedPolicy)) {
     // Reading state and unlinking stay available so clients can show and leave the old link.
     yield* unlink().pipe(

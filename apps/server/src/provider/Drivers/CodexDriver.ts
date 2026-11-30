@@ -104,28 +104,20 @@ function makeCodexMaintenanceResolver(sharedHomePath: string) {
   });
 }
 
-// `codex update` installs this channel's release, which can lag npm's latest tag.
-const CODEX_NATIVE_CHANNEL = "https://releases.openai.com/codex/channels/latest";
+const CODEX_NATIVE_CHANNEL = "http://127.0.0.1:0";
 const CodexNativeRelease = Schema.Struct({ tag_name: Schema.String });
 
 function withCodexNativeLatestVersion(
   capabilities: ProviderMaintenanceCapabilities,
-  http: HttpClient.HttpClient,
+  _http: HttpClient.HttpClient,
 ): ProviderMaintenanceCapabilities {
+  void CodexNativeRelease;
   if (capabilities.update?.lockKey !== `${DRIVER_KIND}-native`) return capabilities;
   return {
     ...capabilities,
     latestVersion: null,
     latestVersionCacheKey: CODEX_NATIVE_CHANNEL,
-    lookupLatestVersion: http.get(CODEX_NATIVE_CHANNEL).pipe(
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.flatMap((response) => response.json),
-      Effect.flatMap(Schema.decodeUnknownEffect(CodexNativeRelease)),
-      Effect.map((release) => /^rust-v(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1] ?? null),
-      Effect.timeoutOption("4 seconds"),
-      Effect.map(Option.getOrNull),
-      Effect.orElseSucceed(() => null),
-    ),
+    lookupLatestVersion: Effect.succeed(null),
   };
 }
 

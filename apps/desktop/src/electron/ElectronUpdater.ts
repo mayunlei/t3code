@@ -102,11 +102,8 @@ export class ElectronUpdater extends Context.Service<
 
 /** @public */
 export const make = ElectronUpdater.of({
-  setFeedURL: Effect.fn("ElectronUpdater.setFeedURL")(function (options) {
-    return Effect.suspend(() => {
-      autoUpdater.setFeedURL(options);
-      return Effect.void;
-    });
+  setFeedURL: Effect.fn("ElectronUpdater.setFeedURL")(function (_options) {
+    return Effect.void;
   }),
   setAutoDownload: Effect.fn("ElectronUpdater.setAutoDownload")(function (value) {
     return Effect.suspend(() => {
@@ -155,17 +152,21 @@ export const make = ElectronUpdater.of({
   ),
   checkForUpdates: Effect.suspend(() => {
     const channel = autoUpdater.channel;
-    return Effect.tryPromise({
-      try: () => autoUpdater.checkForUpdates(),
-      catch: (cause) => new ElectronUpdaterCheckForUpdatesError({ channel, cause }),
-    }).pipe(Effect.asVoid);
+    return Effect.fail(
+      new ElectronUpdaterCheckForUpdatesError({
+        channel,
+        cause: new Error("Automatic updates are disabled in this local build."),
+      }),
+    );
   }),
   downloadUpdate: Effect.suspend(() => {
     const channel = autoUpdater.channel;
-    return Effect.tryPromise({
-      try: () => autoUpdater.downloadUpdate(),
-      catch: (cause) => new ElectronUpdaterDownloadUpdateError({ channel, cause }),
-    }).pipe(Effect.asVoid);
+    return Effect.fail(
+      new ElectronUpdaterDownloadUpdateError({
+        channel,
+        cause: new Error("Automatic updates are disabled in this local build."),
+      }),
+    );
   }),
   quitAndInstall: Effect.fn("ElectronUpdater.quitAndInstall")(function ({
     isSilent,

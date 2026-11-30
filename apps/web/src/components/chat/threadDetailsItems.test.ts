@@ -43,6 +43,9 @@ describe("thread details items", () => {
       }),
     ).toEqual([
       "relationships",
+      "sessionBrief",
+      "sessionNotes",
+      "sessionTokens",
       "tasks",
       "usage",
       "context",

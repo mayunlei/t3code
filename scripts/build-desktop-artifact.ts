@@ -2865,21 +2865,12 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     ],
   };
   const updateChannel = resolveDesktopUpdateChannel(version);
-  // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
+  // Local privacy build: never publish or embed a remote auto-update feed.
   buildConfig.publish = null;
-  if (!isDesktopPreviewVersion(version)) {
-    const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
-    if (publishConfig) {
-      buildConfig.publish = [publishConfig];
-    } else if (mockUpdates) {
-      buildConfig.publish = [
-        {
-          provider: "generic",
-          url: resolveMockUpdateServerUrl(mockUpdateServerPort),
-        },
-      ];
-    }
-  }
+  void resolveGitHubPublishConfig;
+  void isDesktopPreviewVersion;
+  void mockUpdates;
+  void mockUpdateServerPort;
 
   if (platform === "mac") {
     const path = yield* Path.Path;
@@ -3984,7 +3975,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     description:
       "T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
-    homepage: "https://t3.codes",
+    homepage: "http://127.0.0.1:0",
     author: "T3 Tools",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
@@ -4122,6 +4113,13 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     buildEnv.DEBUG = [buildEnv.DEBUG, ...debugNamespaces].filter(Boolean).join(",");
   }
 
+  const localElectronDist = path.join(repoRoot, "apps/desktop/node_modules/electron/dist");
+  const canUseLocalElectronDist =
+    options.platform === "mac" &&
+    hostPlatform === "darwin" &&
+    process.arch === options.arch &&
+    (yield* fs.exists(path.join(localElectronDist, "Electron.app")));
+
   yield* Effect.log(
     `[desktop-artifact] Building ${options.platform}/${options.target} (arch=${options.arch}, version=${appVersion})...`,
   );
@@ -4137,6 +4135,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     `--${options.arch}`,
     "--publish",
     "never",
+    ...(canUseLocalElectronDist ? [`-c.electronDist=${localElectronDist}`] : []),
   ];
   const builderCommand = yield* resolveSpawnCommand("vp", builderArgs, { env: buildEnv });
   yield* runCommand(

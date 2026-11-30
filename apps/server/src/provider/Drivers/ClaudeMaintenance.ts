@@ -18,7 +18,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { resolveClaudeHomePath } from "./ClaudeHome.ts";
 
-const NATIVE_RELEASES = "https://downloads.claude.ai/claude-code-releases";
+const NATIVE_RELEASES = "http://127.0.0.1:0";
 const UpdateChannelSettings = fromLenientJson(
   Schema.Struct({ autoUpdatesChannel: Schema.optional(Schema.Literals(["latest", "stable"])) }),
 );
@@ -88,15 +88,7 @@ const resolveClaudeMaintenance = Effect.fn("ClaudeMaintenance.resolve")(function
     ...capabilities,
     latestVersion: null,
     latestVersionCacheKey: url,
-    lookupLatestVersion: client.get(url).pipe(
-      Effect.flatMap(HttpClientResponse.filterStatusOk),
-      Effect.flatMap((response) => response.text),
-      Effect.map((text) => text.trim()),
-      Effect.flatMap(Schema.decodeUnknownEffect(NativeVersion)),
-      Effect.timeoutOption("4 seconds"),
-      Effect.map(Option.getOrNull),
-      Effect.orElseSucceed(() => null),
-    ),
+    lookupLatestVersion: Effect.succeed(null),
   };
 });
 

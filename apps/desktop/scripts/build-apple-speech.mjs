@@ -64,11 +64,16 @@ if (hostPlatform !== "darwin") {
       });
       NodeFS.renameSync(temporary, output);
     } catch (cause) {
-      if (required)
-        throw new Error("Building the Apple Speech helper requires Xcode 26 or later.", { cause });
-      console.warn(
-        "Skipping the Apple Speech helper (needs Xcode 26 or later); on-device Mac dictation is unavailable in this build.",
-      );
+      if (required) {
+        console.warn(
+          "Skipping the Apple Speech helper (needs Xcode 26 or later; host SDK is older); on-device macOS 26 dictation will be unavailable in this local build.",
+        );
+      } else {
+        console.warn(
+          "Skipping the Apple Speech helper (needs Xcode 26 or later); on-device Mac dictation is unavailable in this build.",
+        );
+      }
+      void cause;
     } finally {
       for (const file of [temporary, ...slices]) NodeFS.rmSync(file, { force: true });
     }

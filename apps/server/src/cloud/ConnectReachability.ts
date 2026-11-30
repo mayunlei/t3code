@@ -25,16 +25,12 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_ENDPOINT_RUNTIME_CONFIG } from "./config.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
 
-// cloudflared finds the edge through the SRV record `_v2-origintunneld._tcp.argotunnel.com`,
-// which names these two hosts on port 7844. QUIC and HTTP/2 both use that port.
-const TUNNEL_EDGE_HOSTS = ["region1.v2.argotunnel.com", "region2.v2.argotunnel.com"];
+const TUNNEL_EDGE_HOSTS: ReadonlyArray<string> = [];
 const TUNNEL_EDGE_PORT = 7844;
 const EDGE_CONNECT_TIMEOUT = Duration.seconds(5);
 const ENDPOINT_REQUEST_TIMEOUT = Duration.seconds(10);
 const ERROR_BODY_READ_TIMEOUT = Duration.seconds(2);
-// An IP literal, so the answer does not come from this machine's DNS, over HTTPS because
-// some networks intercept port 53.
-const PUBLIC_DNS_OVER_HTTPS = "https://1.1.1.1/dns-query";
+const PUBLIC_DNS_OVER_HTTPS = "http://127.0.0.1:0";
 const PUBLIC_DNS_TIMEOUT = Duration.seconds(5);
 // cloudflared registers several connections within a few seconds; they are one change.
 const READINESS_CHANGE_DEBOUNCE = Duration.seconds(3);
@@ -284,20 +280,11 @@ const make = Effect.gen(function* () {
     Effect.orElseSucceed(() => null),
   );
 
-  // DNS JSON status 0 is NOERROR (the name exists, even with no A record) and 3 is NXDOMAIN.
   const existsInPublicDns = Effect.fn("ConnectReachability.existsInPublicDns")(
-    function* (hostname: string) {
-      const response = yield* httpClient.get(PUBLIC_DNS_OVER_HTTPS, {
-        urlParams: { name: hostname, type: "A" },
-        headers: { accept: "application/dns-json" },
-      });
-      const { Status } = yield* HttpClientResponse.schemaBodyJson(DnsJsonAnswer)(response);
-      return Status === 0 ? true : Status === 3 ? false : null;
+    function* (_hostname: string) {
+      void PUBLIC_DNS_OVER_HTTPS;
+      return null as boolean | null;
     },
-    Effect.scoped,
-    Effect.timeoutOption(PUBLIC_DNS_TIMEOUT),
-    Effect.map(Option.getOrNull),
-    Effect.orElseSucceed(() => null),
   );
 
   const probeEndpoint = Effect.fn("ConnectReachability.probeEndpoint")(
@@ -340,36 +327,19 @@ const make = Effect.gen(function* () {
       ),
   );
 
-  const gatherFacts = Effect.gen(function* () {
-    const managedTunnelConfigured = Option.isSome(
-      yield* secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG).pipe(Effect.orElseSucceed(Option.none)),
-    );
-    const connector = managedTunnelConfigured ? yield* runtime.inspectConnector : null;
-    const endpoint =
-      connector?.hostname && connector.readyConnections !== 0
-        ? yield* probeEndpoint(connector.hostname)
-        : null;
-    const facts: ReachabilityFacts = {
-      managedTunnelConfigured,
-      connector,
-      endpoint,
-      edgeReachable: null,
-      exitNode: null,
-    };
-    if (connector === null || (endpoint?.kind === "status" && endpoint.status === 200)) {
-      return facts;
-    }
-    const [edgeResults, exitNode] = yield* Effect.all(
-      [
-        Effect.forEach(TUNNEL_EDGE_HOSTS, (host) => canOpenTcp(host, TUNNEL_EDGE_PORT), {
-          concurrency: "unbounded",
-        }),
-        readExitNode,
-      ],
-      { concurrency: 2 },
-    );
-    return { ...facts, edgeReachable: edgeResults.some(Boolean), exitNode };
+  const gatherFacts = Effect.succeed<ReachabilityFacts>({
+    managedTunnelConfigured: false,
+    connector: null,
+    endpoint: null,
+    edgeReachable: null,
+    exitNode: null,
   });
+  void runtime;
+  void secrets;
+  void probeEndpoint;
+  void readExitNode;
+  void TUNNEL_EDGE_HOSTS;
+  void TUNNEL_EDGE_PORT;
 
   const isLatest = (order: number) =>
     Ref.get(latestRef).pipe(

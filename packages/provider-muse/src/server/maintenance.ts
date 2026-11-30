@@ -96,30 +96,10 @@ function shellQuote(word: string) {
 }
 
 export const latestMuseVersion = Effect.fn("latestMuseVersion")(function* (
-  environment: NodeJS.ProcessEnv,
-  options?: { readonly fresh?: boolean },
+  _environment: NodeJS.ProcessEnv,
+  _options?: { readonly fresh?: boolean },
 ) {
-  const channel = environment.MUSE_CHANNEL || "muse-stable";
-  if (!MUSE_CHANNELS.has(channel)) return null;
-  const channelUrl = `https://api.meta.ai/muse-code/channels/${channel}`;
-  const client = yield* HttpClient.HttpClient;
-  const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
-  return yield* latestVersions.cached(
-    `muse:${channelUrl}`,
-    client.execute(HttpClientRequest.get(channelUrl)).pipe(
-      Effect.flatMap((response) =>
-        response.status >= 200 && response.status < 300
-          ? response.json.pipe(
-              Effect.flatMap(Schema.decodeUnknownEffect(ChannelManifest)),
-              Effect.map((manifest) => parseMuseVersion(manifest.version)),
-            )
-          : Effect.succeed(null),
-      ),
-      Effect.timeout(4_000),
-      Effect.orElseSucceed(() => null),
-    ),
-    options,
-  );
+  return null as string | null;
 });
 
 export const enrichMuseSnapshot = Effect.fn("enrichMuseSnapshot")(function* (input: {

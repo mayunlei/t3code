@@ -4,6 +4,8 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
+import { buildCompactedPromptWithKnowledge } from "../../lib/sessionCompaction";
+import { useSessionKnowledgeStore } from "../../sessionKnowledgeStore";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
   mergeDirectPreviewAnnotation,
@@ -1151,12 +1153,24 @@ export function useComposerSend(input: ComposerSendInput) {
     );
     const messageIdForSend = newMessageId();
     const messageCreatedAt = new Date().toISOString();
+    const kbState = useSessionKnowledgeStore.getState();
+    const threadCompactionState = kbState.compactionStateByThreadKey[routeThreadKey] ?? null;
+    const mountedKnowledgeRefs = kbState.mountedRefsByThreadKey[routeThreadKey] ?? [];
+    const activeThreadKb = kbState.kbByThreadId[threadIdForSend] ?? null;
+    const kbPromptAugment = buildCompactedPromptWithKnowledge({
+      userText: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      includeKnowledgeIndex:
+        freshArm !== undefined && threadCompactionState?.pendingIndexBootstrap === true,
+      knowledgeBase: activeThreadKb,
+      mountedRefs: mountedKnowledgeRefs,
+      allCachedKbs: Object.values(kbState.kbByThreadId),
+    });
     const outgoingMessageText = formatOutgoingPrompt({
       provider: ctxSelectedProvider,
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
-      text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      text: kbPromptAugment.text,
     });
     if (
       isCurrentRouteThread() &&
@@ -1698,6 +1712,12 @@ export function useComposerSend(input: ComposerSendInput) {
         }
         setKeepFullHistory(routeThreadKey, false);
         if (freshArm !== undefined) disarmFreshSession(routeThreadKey, freshArm);
+        if (kbPromptAugment.injectedIndex) {
+          useSessionKnowledgeStore.getState().consumePendingIndexBootstrap(routeThreadKey);
+        }
+        if (mountedKnowledgeRefs.length > 0) {
+          useSessionKnowledgeStore.getState().clearMountedEntries(routeThreadKey);
+        }
         clearUsageLimitsFor(routeThreadKey);
         if (turnUsesAttachmentUploads) {
           releaseDraftAttachments(composerAttachmentsSnapshot);
